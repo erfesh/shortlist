@@ -45,7 +45,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center"><b>Lily's matches today</b><span class="chip">3 new</span></div>
       ${j.slice(0, 3).map(x => `<div class="mini">${ring(x.score)}<div style="min-width:0"><b style="display:block">${esc(x.title)}</b><span class="muted" style="font-size:13px">${esc(x.co)} · ${esc(x.loc)}</span></div></div>`).join("")}
     </div>
-  </div></div></header>
+  </div></div></header><main id="main">
 
 <section id="how" class="wrap section">
   <div><p class="eyebrow">How it works</p><h2 class="h2">Three steps, then it runs on its own.</h2></div>
@@ -83,11 +83,11 @@
 
 <section class="wrap section plans-teaser">
   <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end"><div><p class="eyebrow">Plans</p><h2 class="h2">Start free. Upgrade when it is working.</h2></div><a href="#/plans" style="margin-left:auto">Compare plans →</a></div>
-  <div class="grid3">${D.plans.map(p => `<div class="plan${p.best ? " dark" : ""}"><b>${p.name}</b><span class="price">$${p.y}</span><span class="${p.best ? "" : "muted"}" style="font-size:14px;opacity:.8">${p.m ? "a month, billed yearly" : "forever"}</span></div>`).join("")}</div>
+  <div class="grid3">${D.plans.map(p => `<div class="plan${p.best ? " dark" : ""}"><b>${p.name}</b><span class="price">$${p.y}</span><span class="${p.best ? "" : "muted"}" style="font-size:14px">${p.m ? "a month, billed yearly" : "forever"}</span></div>`).join("")}</div>
 </section>
 
 <div class="wrap"><div class="cta-band"><h2>Your next job is probably already posted.</h2><a class="btn btn-ink" href="#/signup">Start free</a></div></div>
-${footer()}</div>`;
+</main>${footer()}</div>`;
   }
   const footer = () => `<footer class="site"><div class="wrap"><span>Shortlist · a design demo by <a href="https://erfesh.com">Erfan Kooshesh</a></span><a href="https://github.com/erfesh/shortlist">GitHub</a><a href="#/plans">Plans</a><span style="margin-left:auto">Sample people and companies are fictional.</span></div></footer>`;
 
@@ -110,8 +110,8 @@ ${footer()}</div>`;
 </form></main></div>`;
   }
   function login() {
-    return `<div class="login-wrap view">${logo(true)}
-<form class="login-card" id="loginForm" novalidate>
+    return `<div class="login-wrap view"><header style="display:contents">${logo(true)}</header>
+<main style="display:contents"><form class="login-card" id="loginForm" novalidate>
   <div><h1 class="serif" style="font-size:46px;line-height:1">Welcome back</h1><p class="muted" style="margin-top:6px">Your short list is waiting.</p></div>
   <div class="field"><label for="li-email">Email</label><input id="li-email" type="email" autocomplete="email" required></div>
   <div class="field"><label for="li-pass">Password</label><input id="li-pass" type="password" autocomplete="current-password" required></div>
@@ -120,14 +120,14 @@ ${footer()}</div>`;
   <div class="or">or</div>
   <button type="button" class="btn btn-line btn-block" data-demo-login>Try the sample profile</button>
   <p class="muted" style="font-size:14px;text-align:center">New here? <a href="#/signup">Create an account</a></p>
-</form></div>`;
+</form></main></div>`;
   }
 
   /* ---------- onboarding ---------- */
   function onboarding() {
     const p = P(), st = S.onboardStep;
     if (!S.picks) S.picks = { roles: p.targets.slice(0, 2), firms: p.firms.slice(0, 4) };
-    const bars = `<div class="bars" aria-label="Step ${st} of 3">${[1, 2, 3].map(i => `<span class="${i <= st ? "on" : ""}"></span>`).join("")}</div>`;
+    const bars = `<div class="bars" role="progressbar" aria-label="Onboarding progress" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${st}" aria-valuetext="Step ${st} of 3">${[1, 2, 3].map(i => `<span class="${i <= st ? "on" : ""}"></span>`).join("")}</div>`;
     let body = "";
     if (st === 1) body = `<p class="eyebrow">Step 1 of 3</p><h1>Start with your resume.</h1>
       <div class="done-file"><span class="avatar ${p.av}">${p.initials}</span><span style="flex:1;min-width:200px"><b style="display:block">${p.name.replace(" ", "-")}-Resume.pdf</b><span style="color:#c9c7c0;font-size:14px">Read ${p.resume.length} key facts. Nothing added.</span></span><span class="chip" style="background:var(--lime);color:var(--ink)">Ready</span></div>
@@ -139,19 +139,19 @@ ${footer()}</div>`;
     if (st === 3) body = `<p class="eyebrow">Step 3 of 3</p><h1>Which companies should we watch?</h1>
       <div class="firms">${p.firms.map(f => `<button class="firm" aria-pressed="${S.picks.firms.includes(f)}" data-pick="firms" data-v="${esc(f)}"><b>${esc(f)}</b><small>${S.picks.firms.includes(f) ? "Watching" : "Tap to watch"}</small></button>`).join("")}</div>
       <p class="muted">Free plan watches 5. You have ${S.picks.firms.length}.</p>`;
-    return `<div class="view" style="min-height:100vh"><div class="wrap" style="padding-block:20px;display:flex;align-items:center">${logo(false)}<a href="#/matches" style="margin-left:auto;font-size:14px">Skip to matches</a></div>
-<div class="ob">${bars}${body}
-<div class="actions">${st > 1 ? `<button class="btn btn-line" data-step="-1">Back</button>` : ""}<button class="btn btn-ink" data-step="1">${st < 3 ? "Continue" : "See my matches"}</button></div></div></div>`;
+    return `<div class="view" style="min-height:100vh"><header class="wrap" style="padding-block:20px;display:flex;align-items:center">${logo(false)}<a href="#/matches" style="margin-left:auto;font-size:14px">Skip to matches</a></header>
+<main class="ob" id="main">${bars}${body}
+<div class="actions">${st > 1 ? `<button class="btn btn-line" data-step="-1">Back</button>` : ""}<button class="btn btn-ink" data-step="1">${st < 3 ? "Continue" : "See my matches"}</button></div></main></div>`;
   }
 
   /* ---------- app shell ---------- */
   function shell(tab, inner) {
     const p = P();
     const tabs = [["matches", "Matches"], ["tracker", "Tracker"], ["profile", "Profile"], ["plans", "Plans"]];
-    return `<div class="view"><div class="appbar"><div class="wrap">${logo(true)}
+    return `<div class="view"><header class="appbar"><div class="wrap">${logo(true)}
   <nav class="tabs" aria-label="Main">${tabs.map(([k, l]) => `<a href="#/${k}" ${k === tab ? 'aria-current="page"' : ""}>${l}</a>`).join("")}</nav>
   <div class="right"><label class="who"><span>Viewing as</span><select id="personaSel" aria-label="Sample profile">${Object.values(D.personas).map(x => `<option value="${x.id}" ${x.id === p.id ? "selected" : ""}>${x.name}</option>`).join("")}</select></label>
-  <a class="planbadge" href="#/plans">${S.plan === "free" ? "Free" : S.plan === "pro" ? "Pro" : "Premium"}</a></div></div></div>
+  <a class="planbadge" href="#/plans">${S.plan === "free" ? "Free" : S.plan === "pro" ? "Pro" : "Premium"}</a></div></div></header>
 <main class="app wrap">${inner}</main>
 <nav class="bottomtabs" aria-label="Main">${tabs.map(([k, l]) => `<a href="#/${k}" ${k === tab ? 'aria-current="page"' : ""}>${icon(k)}${l}</a>`).join("")}</nav></div>`;
   }
@@ -192,10 +192,10 @@ ${footer()}</div>`;
     const p = P();
     const cols = D.statuses.map(s => {
       const cards = p.jobs.filter(j => S.tracker[j.id] === s);
-      return `<section class="col" aria-label="${s}"><h3>${s} <span class="muted">${cards.length}</span></h3>${cards.map(j => `<div class="tcard"><span class="s">${j.score}%</span><b style="font-size:14px">${esc(j.title)}</b><span class="muted" style="font-size:13px">${esc(j.co)}</span>
+      return `<section class="col" aria-label="${s}"><h2>${s} <span class="muted">${cards.length}</span></h2>${cards.map(j => `<div class="tcard"><span class="s">${j.score}%</span><b style="font-size:14px">${esc(j.title)}</b><span class="muted" style="font-size:13px">${esc(j.co)}</span>
         <label class="muted" style="font-size:12px">Move to <select data-move="${j.id}" style="font:inherit">${D.statuses.map(o => `<option ${o === s ? "selected" : ""}>${o}</option>`).join("")}<option value="">Remove</option></select></label></div>`).join("") || '<p class="muted" style="font-size:13px;padding:6px">Nothing here yet.</p>'}</section>`;
     }).join("");
-    return shell("tracker", `<div class="app-head"><div><p class="muted">${p.name}</p><h1>Tracker</h1></div></div><div class="kanban">${cols}</div>`);
+    return shell("tracker", `<div class="app-head"><div><p class="muted">${p.name}</p><h1>Tracker</h1></div></div><div class="kanban" tabindex="0" role="region" aria-label="Application board, scroll sideways for more stages">${cols}</div>`);
   }
 
   function profile() {
@@ -250,7 +250,7 @@ ${footer()}</div>`;
     document.title = r ? `Shortlist · ${r[0].toUpperCase() + r.slice(1)}` : "Shortlist · Stop searching, start shortlisting";
   }
   function go(h) { if (location.hash === h) render(); else location.hash = h; window.scrollTo(0, 0); }
-  window.addEventListener("hashchange", () => { render(); if (!location.hash.startsWith("#/")) return; window.scrollTo(0, 0); });
+  window.addEventListener("hashchange", () => { render(); const h1 = root.querySelector("h1"); if (h1) { h1.setAttribute("tabindex", "-1"); h1.focus({ preventScroll: true }); } if (!location.hash.startsWith("#/")) return; window.scrollTo(0, 0); });
 
   root.addEventListener("click", e => {
     const t = e.target.closest("button, a"); if (!t) return;
