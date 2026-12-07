@@ -1,0 +1,193 @@
+
+/* ==========================================================================
+   EM What I do (tabs): each skill = a post in the "services" category.
+   Related work = newest posts in the category whose slug matches that
+   service post's slug (e.g. ai-product-building). Added Dec 2026.
+   ========================================================================== */
+add_action( 'elementor/widgets/register', function ( $widgets_manager ) {
+	if ( ! class_exists( '\Elementor\Widget_Base' ) || class_exists( 'EM_Whatido_Tabs_Widget' ) ) {
+		return;
+	}
+
+	class EM_Whatido_Tabs_Widget extends \Elementor\Widget_Base {
+		public function get_name() { return 'em_whatido_tabs'; }
+		public function get_title() { return 'EM What I do (tabs)'; }
+		public function get_icon() { return 'eicon-tabs'; }
+		public function get_categories() { return array( 'general' ); }
+
+		protected function register_controls() {
+			$T = \Elementor\Controls_Manager::TEXT;
+			$this->start_controls_section( 'content', array( 'label' => 'What I do' ) );
+			$this->add_control( 'title', array( 'label' => 'Title', 'type' => $T, 'default' => 'What I do' ) );
+			$this->add_control( 'source_cat', array( 'label' => 'Skills category slug', 'type' => $T, 'default' => 'services' ) );
+			$this->add_control( 'per_skill', array( 'label' => 'Related posts per skill', 'type' => \Elementor\Controls_Manager::NUMBER, 'default' => 4 ) );
+			$this->add_control( 'autoplay', array( 'label' => 'Auto-advance every (seconds, 0 = off)', 'type' => \Elementor\Controls_Manager::NUMBER, 'default' => 6 ) );
+			$this->end_controls_section();
+		}
+
+		protected function render() {
+			$s      = $this->get_settings_for_display();
+			$skills = get_posts( array(
+				'category_name'    => sanitize_title( $s['source_cat'] ),
+				'posts_per_page'   => 8,
+				'orderby'          => array( 'menu_order' => 'ASC', 'ID' => 'ASC' ),
+				'suppress_filters' => false,
+			) );
+			if ( ! $skills ) {
+				return;
+			}
+			$src_cat = get_category_by_slug( sanitize_title( $s['source_cat'] ) );
+			$total   = count( $skills );
+			$uid     = 'emw' . substr( $this->get_id(), 0, 7 );
+			$auto    = max( 0, (int) $s['autoplay'] );
+			?>
+			<section id="services" class="em em-wid" data-auto="<?php echo esc_attr( $auto ); ?>">
+				<div class="emw-inner">
+					<div class="emw-head">
+						<h2 class="emw-h"><?php echo esc_html( $s['title'] ); ?></h2>
+						<div class="emw-nav">
+							<button type="button" class="emw-prev" aria-label="Previous skill"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+							<span class="emw-count"><span class="emw-cur">01</span> / <?php echo esc_html( str_pad( $total, 2, '0', STR_PAD_LEFT ) ); ?></span>
+							<button type="button" class="emw-next" aria-label="Next skill"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+						</div>
+					</div>
+					<div class="emw-grid">
+						<div class="emw-tabs" role="tablist" aria-label="<?php echo esc_attr( $s['title'] ); ?>">
+							<?php foreach ( $skills as $i => $sk ) : $n = str_pad( $i + 1, 2, '0', STR_PAD_LEFT ); ?>
+							<button type="button" role="tab" class="emw-tab<?php echo 0 === $i ? ' is-active' : ''; ?>" id="<?php echo esc_attr( $uid . '-t' . $i ); ?>" aria-controls="<?php echo esc_attr( $uid . '-p' . $i ); ?>" aria-selected="<?php echo 0 === $i ? 'true' : 'false'; ?>" tabindex="<?php echo 0 === $i ? '0' : '-1'; ?>"><span class="emw-n"><?php echo esc_html( $n ); ?></span><span class="emw-tl"><?php echo esc_html( get_the_title( $sk ) ); ?></span><span class="emw-bar" aria-hidden="true"></span></button>
+							<?php endforeach; ?>
+						</div>
+						<div class="emw-panels">
+							<?php foreach ( $skills as $i => $sk ) :
+								$n   = str_pad( $i + 1, 2, '0', STR_PAD_LEFT );
+								$cat = get_category_by_slug( $sk->post_name );
+								$rel = array();
+								if ( $cat ) {
+									$rel = get_posts( array(
+										'cat'              => $cat->term_id,
+										'category__not_in' => $src_cat ? array( $src_cat->term_id ) : array(),
+										'posts_per_page'   => max( 1, (int) $s['per_skill'] ),
+										'suppress_filters' => false,
+									) );
+								}
+								?>
+							<div class="emw-panel<?php echo 0 === $i ? ' is-active' : ''; ?>" role="tabpanel" id="<?php echo esc_attr( $uid . '-p' . $i ); ?>" aria-labelledby="<?php echo esc_attr( $uid . '-t' . $i ); ?>"<?php echo 0 === $i ? '' : ' hidden'; ?>>
+								<div class="emw-img"><?php echo get_the_post_thumbnail( $sk, 'large', array( 'alt' => '', 'loading' => 'lazy' ) ); ?></div>
+								<div class="emw-copy">
+									<span class="emw-k"><?php echo esc_html( $n . ' / ' . str_pad( $total, 2, '0', STR_PAD_LEFT ) ); ?></span>
+									<h3 class="emw-t"><?php echo esc_html( get_the_title( $sk ) ); ?></h3>
+									<p class="emw-d"><?php echo esc_html( wp_strip_all_tags( get_the_excerpt( $sk ) ) ); ?></p>
+									<?php if ( $rel ) : ?>
+									<p class="emw-rl">Related work</p>
+									<div class="emw-chips">
+										<?php foreach ( $rel as $rp ) :
+											$label = get_the_title( $rp );
+											$label = trim( preg_replace( '/\s*:.*$/', '', $label ) );
+											?>
+										<a class="emw-chip" href="<?php echo esc_url( get_permalink( $rp ) ); ?>"><?php echo esc_html( wp_html_excerpt( $label, 40, '…' ) ); ?></a>
+										<?php endforeach; ?>
+									</div>
+									<a class="emw-all" href="<?php echo esc_url( get_category_link( $cat ) ); ?>">All <?php echo esc_html( strtolower( get_the_title( $sk ) ) ); ?> work <span aria-hidden="true">→</span></a>
+									<?php endif; ?>
+								</div>
+							</div>
+							<?php endforeach; ?>
+						</div>
+					</div>
+				</div>
+			</section>
+			<style>
+			.em-wid{background:var(--em-bg);color:var(--em-fg);padding:96px 0}
+			.em-wid .emw-inner{max-width:1440px;margin:0 auto;padding:0 clamp(20px,4vw,48px);box-sizing:border-box}
+			.em-wid .emw-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:40px}
+			.em-wid .emw-h{margin:0;font-size:clamp(32px,3.4vw,48px);font-weight:700;letter-spacing:-.02em}
+			.em-wid .emw-nav{display:none;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--em-muted)}
+			.em-wid .emw-nav button{width:44px;height:44px;border-radius:999px;border:1px solid var(--em-line);background:var(--em-surface);color:var(--em-fg);display:flex;align-items:center;justify-content:center;cursor:pointer}
+			.em-wid .emw-grid{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:56px;align-items:start}
+			.em-wid .emw-tabs{display:flex;flex-direction:column;gap:8px}
+			.em-wid .emw-tab{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:14px;border:1px solid transparent;background:transparent;color:var(--em-fg);font:inherit;font-size:18px;font-weight:600;text-align:left;cursor:pointer;transition:background .2s ease,border-color .2s ease}
+			.em-wid .emw-tab:hover{background:var(--em-surface)}
+			.em-wid .emw-tab.is-active{background:var(--em-surface);border-color:var(--em-line)}
+			.em-wid .emw-tab:focus-visible{outline:2px solid var(--em-accent-ink);outline-offset:2px}
+			.em-wid .emw-n{font-size:12px;letter-spacing:.1em;color:var(--em-accent-ink)}
+			.em-wid .emw-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--em-accent-ink)}
+			.em-wid.is-playing .emw-tab.is-active .emw-bar{animation:emwbar var(--emw-dur,6s) linear forwards}
+			@keyframes emwbar{from{width:0}to{width:100%}}
+			.em-wid .emw-panel{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:40px;align-items:center}
+			.em-wid .emw-panel[hidden]{display:none}
+			.em-wid .emw-img{aspect-ratio:1/1;border-radius:20px;overflow:hidden;background:var(--em-surface-2)}
+			.em-wid .emw-img img{width:100%;height:100%;object-fit:cover;display:block}
+			.em-wid .emw-copy{display:flex;flex-direction:column;gap:16px}
+			.em-wid .emw-k{font-size:13px;font-weight:600;letter-spacing:.1em;color:var(--em-accent-ink)}
+			.em-wid .emw-t{margin:0;font-size:clamp(28px,2.8vw,40px);line-height:1.08;font-weight:700;letter-spacing:-.02em}
+			.em-wid .emw-d{margin:0;font-size:18px;line-height:1.5;color:var(--em-muted)}
+			.em-wid .emw-rl{margin:8px 0 0;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--em-muted)}
+			.em-wid .emw-chips{display:flex;flex-wrap:wrap;gap:8px}
+			.em-wid .emw-chip{padding:9px 14px;border-radius:999px;background:var(--em-surface);border:1px solid var(--em-line);font-size:14px;font-weight:600;color:var(--em-fg);text-decoration:none}
+			.em-wid .emw-chip:hover,.em-wid .emw-chip:focus-visible{border-color:var(--em-accent-ink)}
+			.em-wid .emw-all{font-size:15px;font-weight:600;color:var(--em-accent-ink);text-decoration:none}
+			@media (max-width:1023px){.em-wid .emw-grid{grid-template-columns:1fr;gap:28px}.em-wid .emw-panel{grid-template-columns:minmax(0,320px) minmax(0,1fr)}}
+			@media (max-width:767px){
+				.em-wid{padding:64px 0}
+				.em-wid .emw-head{margin-bottom:20px}
+				.em-wid .emw-nav{display:flex}
+				.em-wid .emw-tabs{flex-direction:row;flex-wrap:wrap;gap:8px}
+				.em-wid .emw-tab{padding:10px 14px;border-radius:999px;font-size:14px;gap:8px;border-color:var(--em-line);background:var(--em-surface)}
+				.em-wid .emw-tab.is-active{background:var(--em-fg);color:var(--em-bg);border-color:var(--em-fg)}
+				.em-wid .emw-tab.is-active .emw-n{color:var(--em-accent)}
+				.em-wid .emw-tab.is-active .emw-bar{background:var(--em-accent)}
+				.em-wid .emw-panel{grid-template-columns:1fr;gap:18px}
+				.em-wid .emw-img{aspect-ratio:4/3}
+				.em-wid .emw-d{font-size:16px}
+			}
+			@media (prefers-reduced-motion:reduce){.em-wid .emw-bar{display:none}}
+			</style>
+			<script>
+			(function(){
+				document.querySelectorAll('.em-wid').forEach(function(sec){
+					if(sec.dataset.emwInit)return;sec.dataset.emwInit='1';
+					var tabs=[].slice.call(sec.querySelectorAll('.emw-tab')),panels=[].slice.call(sec.querySelectorAll('.emw-panel')),cur=sec.querySelector('.emw-cur'),i=0,timer=null,stopped=false,visible=false;
+					var dur=parseInt(sec.dataset.auto,10)||0;
+					var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+					if(dur>0)sec.style.setProperty('--emw-dur',dur+'s');
+					function show(n,focus){
+						i=(n+tabs.length)%tabs.length;
+						tabs.forEach(function(t,k){var on=k===i;t.classList.toggle('is-active',on);t.setAttribute('aria-selected',on?'true':'false');t.tabIndex=on?0:-1;});
+						panels.forEach(function(p,k){var on=k===i;p.classList.toggle('is-active',on);p.hidden=!on;});
+						if(cur)cur.textContent=(i+1<10?'0':'')+(i+1);
+						if(focus)tabs[i].focus();
+						restart();
+					}
+					function restart(){
+						clearTimeout(timer);sec.classList.remove('is-playing');
+						if(stopped||reduce||!dur||!visible)return;
+						void sec.offsetWidth;sec.classList.add('is-playing');
+						timer=setTimeout(function(){show(i+1);},dur*1000);
+					}
+					function stop(){stopped=true;clearTimeout(timer);sec.classList.remove('is-playing');}
+					tabs.forEach(function(t,k){
+						t.addEventListener('click',function(){stop();show(k);});
+						t.addEventListener('keydown',function(e){
+							if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();stop();show(i+1,true);}
+							else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();stop();show(i-1,true);}
+							else if(e.key==='Home'){e.preventDefault();stop();show(0,true);}
+							else if(e.key==='End'){e.preventDefault();stop();show(tabs.length-1,true);}
+						});
+					});
+					var pv=sec.querySelector('.emw-prev'),nx=sec.querySelector('.emw-next');
+					if(pv)pv.addEventListener('click',function(){stop();show(i-1);});
+					if(nx)nx.addEventListener('click',function(){stop();show(i+1);});
+					sec.querySelector('.emw-panels').addEventListener('focusin',stop);
+					sec.querySelector('.emw-panels').addEventListener('pointerdown',stop);
+					if('IntersectionObserver' in window){
+						new IntersectionObserver(function(es){visible=es[0].isIntersecting&&es[0].intersectionRatio>=0.35;restart();},{threshold:[0,0.35,0.6]}).observe(sec);
+					}else{visible=true;restart();}
+				});
+			})();
+			</script>
+			<?php
+		}
+	}
+
+	$widgets_manager->register( new EM_Whatido_Tabs_Widget() );
+} );
