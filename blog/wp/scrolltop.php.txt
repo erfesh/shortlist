@@ -1,0 +1,93 @@
+
+/* ==========================================================================
+   Scroll cue / progress ring / back to top: one button with three states.
+   Starts as "Scroll" under the home hero, glides to the bottom-right corner
+   as a progress ring, then lands on the footer "Back to top" spot.
+   Added Dec 2026.
+   ========================================================================== */
+add_action( 'wp_footer', function () {
+	if ( is_admin() ) {
+		return;
+	}
+	?>
+	<button type="button" class="emst" aria-label="Back to top" hidden>
+		<svg class="emst-ring" viewBox="0 0 60 60" aria-hidden="true"><circle class="emst-ring-bg" cx="30" cy="30" r="27"/><circle class="emst-ring-fg" cx="30" cy="30" r="27"/></svg>
+		<span class="emst-ico" aria-hidden="true">
+			<span class="emst-mouse"><span class="emst-wheel"></span></span>
+			<svg class="emst-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+		</span>
+		<span class="emst-lbl emst-lbl-a" aria-hidden="true">Scroll</span>
+		<span class="emst-lbl emst-lbl-b" aria-hidden="true">Back to top</span>
+	</button>
+	<style>
+	.emst{position:fixed;left:0;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:10px;margin:0;padding:0;border:1px solid var(--em-line,#DDD1C3);border-radius:999px;background:var(--em-surface,#FFFBF6);color:var(--em-fg,#2A2522);font:600 13px/1 Archivo,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 24px rgba(42,37,34,var(--emst-sh,0));will-change:transform,width,height;overflow:visible;-webkit-tap-highlight-color:transparent}
+	.emst[hidden]{display:none}
+	.emst:focus-visible{outline:2px solid var(--em-accent-ink,#965C40);outline-offset:3px}
+	.emst:hover{border-color:var(--em-accent-ink,#965C40)}
+	.emst-ring{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);opacity:var(--emst-ring,0);transform:rotate(-90deg);pointer-events:none}
+	.emst-ring circle{fill:none;stroke-width:2.5}
+	.emst-ring-bg{stroke:var(--em-line,#DDD1C3)}
+	.emst-ring-fg{stroke:var(--em-accent-ink,#965C40);stroke-linecap:round;stroke-dasharray:169.65;stroke-dashoffset:calc(169.65 * (1 - var(--emst-p,0)))}
+	.emst-ico{position:relative;width:22px;height:32px;flex:0 0 22px}
+	.emst-mouse{position:absolute;inset:0;border:2px solid currentColor;border-radius:12px;opacity:var(--emst-a,1);transform:scale(calc(.6 + .4 * var(--emst-a,1)))}
+	.emst-wheel{position:absolute;left:50%;top:6px;width:3px;height:7px;margin-left:-1.5px;border-radius:2px;background:var(--em-accent-ink,#965C40);animation:emstwheel 1.6s ease-in-out infinite}
+	.emst-up{position:absolute;left:-1px;top:4px;width:24px;height:24px;opacity:calc(1 - var(--emst-a,1));transform:translateY(calc(8px * var(--emst-a,1)))}
+	.emst-lbl{white-space:nowrap;overflow:hidden;max-width:0;opacity:0}
+	.emst-lbl-a{max-width:calc(80px * var(--emst-la,1));opacity:var(--emst-la,1)}
+	.emst-lbl-b{max-width:calc(120px * var(--emst-lb,0));opacity:var(--emst-lb,0)}
+	@keyframes emstwheel{0%{transform:translateY(0);opacity:1}70%{transform:translateY(9px);opacity:0}100%{transform:translateY(0);opacity:0}}
+	.emst-js .site-footer .back-top{visibility:hidden}
+	@media (prefers-reduced-motion:reduce){.emst-wheel{animation:none}}
+	</style>
+	<script>
+	(function(){
+		var b=document.querySelector('.emst'); if(!b)return;
+		var foot=document.querySelector('.site-footer .back-top');
+		var root=document.documentElement; root.classList.add('emst-js'); b.hidden=false;
+		if(foot){foot.setAttribute('tabindex','-1');foot.setAttribute('aria-hidden','true');}
+		var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		var cl=function(v){return v<0?0:v>1?1:v;}, ease=function(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}, lerp=function(a,c,t){return a+(c-a)*t;};
+		var ticking=false, state='';
+		function anchorRect(){var a=document.querySelector('[data-emst-anchor]'); if(!a)return null; var r=a.getBoundingClientRect(); return {x:r.left,y:r.top,w:r.width,h:r.height};}
+		function cornerRect(){var s=innerWidth<768?52:56, m=innerWidth<768?16:28; return {x:innerWidth-m-s,y:innerHeight-m-s,w:s,h:s};}
+		function footRect(){if(!foot)return null; var r=foot.getBoundingClientRect(); return {x:r.left,y:r.top,w:r.width,h:r.height};}
+		function update(){
+			ticking=false;
+			var y=window.scrollY, max=Math.max(1,document.documentElement.scrollHeight-innerHeight);
+			var A=anchorRect(), C=cornerRect(), F=footRect();
+			var e1=A?ease(cl(y/260)):1, e3=F?ease(cl(1-(max-y)/320)):0;
+			var r, arc;
+			if(e3>0){r={x:lerp(C.x,F.x,e3),y:lerp(C.y,F.y,e3),w:lerp(C.w,F.w,e3),h:lerp(C.h,F.h,e3)}; arc=Math.sin(e3*Math.PI)*-40;}
+			else if(A){r={x:lerp(A.x,C.x,e1),y:lerp(A.y,C.y,e1),w:lerp(A.w,C.w,e1),h:lerp(A.h,C.h,e1)}; arc=Math.sin(e1*Math.PI)*-70;}
+			else {r=C; arc=0;}
+			if(reduce)arc=0;
+			b.style.width=r.w+'px'; b.style.height=r.h+'px';
+			b.style.transform='translate3d('+r.x+'px,'+(r.y+arc)+'px,0)';
+			var la=cl(1-e1*2.5), lb=cl((e3-.55)/.45), a=Math.max(la,0)*(1-e3);
+			b.style.setProperty('--emst-a',(e1<1?1-e1:0)*(1-e3));
+			b.style.setProperty('--emst-la',la);
+			b.style.setProperty('--emst-lb',lb);
+			b.style.setProperty('--emst-ring',(e1*(1-cl(e3*1.6))).toFixed(3));
+			b.style.setProperty('--emst-p',(y/max).toFixed(4));
+			b.style.setProperty('--emst-sh',(e1*(1-e3)*.14).toFixed(3));
+			b.style.gap=(la>0.05||lb>0.05)?'10px':'0';
+			b.style.padding=(la>0.05)?'0 18px 0 12px':(lb>0.05?'0 18px':'0');
+			var s=e1<.5?'down':'up'; if(s!==state){state=s; b.setAttribute('aria-label',s==='down'?'Scroll to About':'Back to top');}
+		}
+		function req(){if(!ticking){ticking=true;requestAnimationFrame(update);}}
+		addEventListener('scroll',req,{passive:true}); addEventListener('resize',req); window.addEventListener('load',req); update();
+		setTimeout(req,600);
+		function go(to){
+			if(reduce){window.scrollTo(0,to);return;}
+			var from=window.scrollY, d=to-from, dur=Math.min(1400,Math.max(600,Math.abs(d)*.35)), t0=null;
+			function step(ts){if(t0===null)t0=ts; var t=cl((ts-t0)/dur); window.scrollTo(0,from+d*ease(t)); if(t<1)requestAnimationFrame(step);}
+			requestAnimationFrame(step);
+		}
+		b.addEventListener('click',function(){
+			if(state==='down'){var ab=document.getElementById('about'); if(ab){go(ab.getBoundingClientRect().top+window.scrollY-60);return;}}
+			go(0); var c=document.getElementById('content')||document.body; setTimeout(function(){ if(c.focus){c.setAttribute('tabindex','-1');c.focus({preventScroll:true});} },900);
+		});
+	})();
+	</script>
+	<?php
+}, 99 );
